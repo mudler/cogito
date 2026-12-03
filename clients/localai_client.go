@@ -152,11 +152,12 @@ type inputAudio struct {
 	Data   string `json:"data"`
 }
 type localAINativeMessage struct {
-	Role       string               `json:"role"`
-	Content    []localAIContentPart `json:"content"`
-	Name       string               `json:"name,omitempty"`
-	ToolCalls  []openai.ToolCall    `json:"tool_calls,omitempty"`
-	ToolCallID string               `json:"tool_call_id,omitempty"`
+	Role             string               `json:"role"`
+	Content          []localAIContentPart `json:"content"`
+	Name             string               `json:"name,omitempty"`
+	ReasoningContent string               `json:"reasoning_content,omitempty"`
+	ToolCalls        []openai.ToolCall    `json:"tool_calls,omitempty"`
+	ToolCallID       string               `json:"tool_call_id,omitempty"`
 }
 
 // marshalRequest serializes a chat completion request, embedding any
@@ -265,11 +266,12 @@ func buildNativeLastMessage(msg openai.ChatCompletionMessage, parts []cogito.Nat
 		}
 	}
 	return localAINativeMessage{
-		Role:       msg.Role,
-		Content:    content,
-		Name:       msg.Name,
-		ToolCalls:  msg.ToolCalls,
-		ToolCallID: msg.ToolCallID,
+		Role:             msg.Role,
+		Content:          content,
+		Name:             msg.Name,
+		ReasoningContent: msg.ReasoningContent,
+		ToolCalls:        msg.ToolCalls,
+		ToolCallID:       msg.ToolCallID,
 	}
 }
 

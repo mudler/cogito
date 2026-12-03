@@ -268,7 +268,7 @@ func normalizeSystemMessages(messages []openai.ChatCompletionMessage) []openai.C
 // cogito's tool loop can legitimately append an assistant "reasoning" message
 // on top of a fragment that already ends with an assistant message, so the
 // conversation handed to a decision call must be normalized first. Merging
-// preserves all content and tool calls while guaranteeing the list never ends
+// preserves all content, reasoning and tool calls while guaranteeing the list never ends
 // with consecutive assistant messages.
 func mergeConsecutiveAssistantMessages(messages []openai.ChatCompletionMessage) []openai.ChatCompletionMessage {
 	if len(messages) < 2 {
@@ -284,6 +284,12 @@ func mergeConsecutiveAssistantMessages(messages []openai.ChatCompletionMessage) 
 					prev.Content += "\n\n"
 				}
 				prev.Content += msg.Content
+			}
+			if msg.ReasoningContent != "" {
+				if prev.ReasoningContent != "" {
+					prev.ReasoningContent += "\n\n"
+				}
+				prev.ReasoningContent += msg.ReasoningContent
 			}
 			prev.ToolCalls = append(prev.ToolCalls, msg.ToolCalls...)
 			continue
@@ -450,9 +456,12 @@ func decisionWithStreaming(ctx context.Context, llm LLM, conversation []openai.C
 			toolCalls = append(toolCalls, *toolCallMap[idx])
 		}
 
-		original := Message{Portable: openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: contentBuf.String(), ToolCalls: toolCalls}}
 		reasoning := reasoningBuf.String()
 		content := contentBuf.String()
+		// The reasoning goes into the history too. Without it the next request
+		// renders this turn differently from what the model generated, and the
+		// server cannot reuse its prompt cache past the previous prompt.
+		original := Message{Portable: openai.ChatCompletionMessage{Role: openai.ChatMessageRoleAssistant, Content: content, ReasoningContent: reasoning, ToolCalls: toolCalls}}
 
 		xlog.Debug("[decisionWithStreaming] processed", "message", content, "reasoning", reasoning)
 
